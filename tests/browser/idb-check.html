@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bozó — teste do IndexedDB</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    li { margin: .25rem 0; } .ok { color: #0a7d32; } .fail { color: #b3261e; }
+    pre { white-space: pre-wrap; background: #f4f4f4; padding: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Teste do IndexedDB</h1>
+  <p id="summary">Executando…</p>
+  <ul id="list"></ul>
+
+  <script type="module">
+    import { createRepository, openIndexedDbAdapter } from '../../src/storage/index.js';
+    import { tests, helpers } from '../storage-contract.js';
+
+    const list = document.getElementById('list');
+    const summary = document.getElementById('summary');
+    let passed = 0;
+
+    for (const t of tests) {
+      const name = `bozo-test-${Math.random().toString(36).slice(2)}`;
+      let adapter;
+      const li = document.createElement('li');
+      try {
+        adapter = await openIndexedDbAdapter({ name });
+        const env = {
+          repo: createRepository(adapter),
+          reopen: async () => {
+            adapter.close();
+            adapter = await openIndexedDbAdapter({ name });
+            return createRepository(adapter);
+          },
+        };
+        await t.run(env, helpers);
+        li.className = 'ok';
+        li.textContent = `✓ ${t.name}`;
+        passed += 1;
+      } catch (err) {
+        li.className = 'fail';
+        li.innerHTML = `✗ ${t.name}<pre></pre>`;
+        li.querySelector('pre').textContent = String(err.stack ?? err);
+      } finally {
+        adapter?.close();
+        indexedDB.deleteDatabase(name);
+      }
+      list.append(li);
+    }
+
+    summary.textContent = `${passed} de ${tests.length} testes passaram.`;
+    summary.className = passed === tests.length ? 'ok' : 'fail';
+  </script>
+</body>
+</html>

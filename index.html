@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#d7263d">
+  <title>Bozó</title>
+  <link rel="icon" href="src/assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/styles/app.css">
+</head>
+<body>
+  <!-- Desktop: menu horizontal no topo. Mobile: a mesma barra fixa na parte inferior. -->
+  <nav class="menu" aria-label="Principal">
+    <a class="menu-brand" href="#/inicio"><img src="src/assets/logo.svg" alt="" width="28" height="28"> Bozó</a>
+    <a class="menu-link" href="#/inicio" data-route="inicio"><span class="menu-icon" aria-hidden="true">🏠</span><span>Início</span></a>
+    <a class="menu-link" href="#/jogar" data-route="jogar"><span class="menu-icon" aria-hidden="true">🎲</span><span>Jogar</span></a>
+    <a class="menu-link" href="#/historico" data-route="historico"><span class="menu-icon" aria-hidden="true">📜</span><span>Histórico</span></a>
+    <a class="menu-link" href="#/config" data-route="config"><span class="menu-icon" aria-hidden="true">⚙️</span><span>Configurações</span></a>
+  </nav>
+
+  <p id="banner" class="banner" role="alert" hidden></p>
+  <main id="app" class="app"></main>
+  <div id="dialog-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript><p class="banner">O Bozó precisa de JavaScript para funcionar.</p></noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
