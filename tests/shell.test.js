@@ -6,7 +6,7 @@ import { scriptedDialogs } from './helpers/scripted-dialogs.js';
 const body = installFakeDom();
 const { h } = await import('../src/ui/dom.js');
 const { createRouter } = await import('../src/app/router.js');
-const { buildRoutes, menuKeyFor } = await import('../src/app/routes.js');
+const { buildRoutes, menuKeyFor, initialHash } = await import('../src/app/routes.js');
 const { createSession } = await import('../src/app/session.js');
 const { createRepository, createMemoryAdapter } = await import('../src/storage/index.js');
 const dialogModule = await import('../src/ui/dialogs.js');
@@ -63,9 +63,36 @@ test('fluxo completo: Nova partida → seleção → iniciar → tabuleiro; reca
   const session2 = createSession({ repo: ctx.session.repo });
   await session2.load();
   const target2 = h('main');
-  const router2 = createRouter({ win: fakeWindow('#/inicio'), target: target2, routes: buildRoutes({ session: session2, dialogs: ctx.dialogs }) });
+  const router2 = createRouter({ win: fakeWindow('#/jogar'), target: target2, routes: buildRoutes({ session: session2, dialogs: ctx.dialogs }) });
   await router2.start();
   assert.equal(byClass(target2, 'chip').length, 2);
+});
+
+test('Início com partida em andamento mostra o cartão; Jogar mostra o tabuleiro', async () => {
+  const ctx = await app();
+  await ctx.session.startGame([{ id: 'a', name: 'Ana', color: '#E53935' }, { id: 'b', name: 'Bia', color: '#FB8C00' }]);
+  ctx.win.location.hash = '#/inicio'; await settle();
+  assert.ok(buttonByText(ctx.target, 'Continuar partida'));
+  assert.equal(byClass(ctx.target, 'board').length, 0);
+  ctx.win.location.hash = '#/jogar'; await settle();
+  assert.equal(byClass(ctx.target, 'board').length, 1);
+});
+
+test('abrir o app sem endereço: vai ao tabuleiro se há partida, ao Início se não há', async () => {
+  const ctx = await app();
+  assert.equal(initialHash(ctx.session), '#/inicio');
+  await ctx.session.startGame([{ id: 'a', name: 'Ana', color: '#E53935' }, { id: 'b', name: 'Bia', color: '#FB8C00' }]);
+  assert.equal(initialHash(ctx.session), '#/jogar');
+});
+
+test('roteador: ao sair de uma tela, ela é avisada para limpar temporizadores', async () => {
+  const disposed = [];
+  const view = (name) => { const el = h('section'); el.dispose = () => disposed.push(name); return el; };
+  const win = fakeWindow('#/a');
+  const router = createRouter({ win, target: h('main'), routes: { '/a': async () => view('a'), '/b': async () => view('b') } });
+  await router.start();
+  win.location.hash = '#/b'; await settle();
+  assert.deepEqual(disposed, ['a']);
 });
 
 test('Jogar sem partida ativa redireciona para a seleção de jogadores', async () => {

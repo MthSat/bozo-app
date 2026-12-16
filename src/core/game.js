@@ -171,7 +171,10 @@ export function editScore(game, playerId, categoryId, value, { now = Date.now() 
   return isGeneralDeBoca(categoryId, value) ? endByGeneralDeBoca(next, playerId, now) : next;
 }
 
-/** Remove um lançamento (qualquer jogador). Não consome nem devolve turno. */
+/**
+ * Remove um lançamento (qualquer jogador). Não consome nem devolve turno.
+ * TODO(backlog #1): permitir refazer em outra categoria depois de remover (ver docs/BACKLOG.md).
+ */
 export function removeScore(game, playerId, categoryId) {
   assertActive(game);
   assertPlayer(game, playerId);

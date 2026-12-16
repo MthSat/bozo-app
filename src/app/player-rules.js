@@ -2,7 +2,7 @@
 // Os documentos recebidos dizem que "as regras já estabelecidas" continuam válidas,
 // mas não as descrevem. Estas são suposições a confirmar; ficam todas neste arquivo.
 
-export const NAME_MAX_LENGTH = 20;
+export const NAME_MAX_LENGTH = 30; // cabe nomes de duplas, ex.: "Maria Fernanda e João Pedro"
 
 // 20 cores (uma por jogador no máximo), todas distintas entre si.
 export const PALETTE = Object.freeze([

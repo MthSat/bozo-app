@@ -21,14 +21,15 @@ test('sessão: iniciar partida mostra o jogador da vez e guarda o último grupo'
   assert.deepEqual((await repo.getLastPlayers()).map((p) => p.id), ['a', 'b', 'c']);
 });
 
-test('sessão: pontuar grava, avança a vez e passa a exibir o próximo tabuleiro', async () => {
+test('sessão: pontuar grava e avança a vez; o tabuleiro exibido só muda com followTurn()', async () => {
   const { session, repo } = make();
   await session.startGame([P('a'), P('b')]);
-  session.viewPlayer('b'); // olhando outro tabuleiro
   const r = await session.register('as', 3);
   assert.equal(r.finished, false);
-  assert.equal(session.state.viewedPlayerId, 'b');
+  assert.equal(session.state.viewedPlayerId, 'a', 'ainda exibindo quem acabou de pontuar');
   assert.equal(currentPlayerId(session.state.game), 'b');
+  session.followTurn();
+  assert.equal(session.state.viewedPlayerId, 'b');
   assert.equal((await repo.getActiveGame()).scores.a.as, 3);
 });
 

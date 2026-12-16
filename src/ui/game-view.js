@@ -1,22 +1,57 @@
 // Partida em andamento (spec 5): faixa de participantes, tabuleiro 3x3 + General,
 // setas laterais, e seleção de pontuação abaixo do tabuleiro.
 // Nenhum total ou ranking é exibido durante a partida.
+//
+// Fluxo de uma pontuação nova:
+//   toca na categoria → toca no valor → PRÉVIA no tabuleiro e contagem de 2 s →
+//   registra sozinho ao fim da contagem (tocar em qualquer categoria cancela) →
+//   confirmação verde por ~1,8 s → o tabuleiro SEMPRE passa para o próximo jogador.
+// General de boca e edições não usam contagem: têm confirmação explícita.
 
 import { h, setChildren } from './dom.js';
 import { getCategory, getScore, currentPlayerId, turnInfo, canFinish, GENERAL_ID, GENERAL_DE_BOCA_VALUE } from '../core/index.js';
-import { stripEl, boardEl } from './board-parts.js';
+import { stripEl, boardEl, orderedValues } from './board-parts.js';
+import { realScheduler } from './scheduler.js';
 
 export { BOARD_LAYOUT } from './board-parts.js';
 
-export function renderGame({ session, navigate, dialogs }) {
+export const CONFIRM_MS = 2000; // contagem para registrar sozinho
+export const SETTLE_MS = 1800;  // tempo mostrando a confirmação antes de trocar de jogador
+
+export function renderGame({ session, navigate, dialogs, services }) {
+  const scheduler = services?.scheduler ?? realScheduler;
+
   // selected: null | { categoryId, mode: 'new' | 'inspect' | 'edit' }
   let selected = null;
+  let pending = null;   // { categoryId, value, timerId } — escolhido, ainda não registrado
+  let settle = null;    // { message, offerFinish, timerId } — registrado, aguardando para trocar de jogador
   let notice = '';
+  let busy = false;
   const root = h('section', { class: 'screen game' });
 
   const game = () => session.state.game;
   const viewedId = () => session.state.viewedPlayerId;
   const playerOf = (id) => game().players.find((p) => p.id === id);
+
+  // ---------- temporizadores ----------
+
+  function cancelPending() {
+    if (pending?.timerId != null) scheduler.clearTimeout(pending.timerId);
+    pending = null;
+  }
+
+  function cancelSettle() {
+    if (settle?.timerId != null) scheduler.clearTimeout(settle.timerId);
+    settle = null;
+  }
+
+  // O roteador chama isto ao sair da tela: nada pode ser registrado "às escondidas".
+  root.dispose = () => {
+    cancelPending();
+    cancelSettle();
+  };
+
+  // ---------- navegação ----------
 
   async function guarded(action) {
     try {
@@ -29,21 +64,22 @@ export function renderGame({ session, navigate, dialogs }) {
   }
 
   function goToPlayer(id) {
+    if (busy) return;
+    cancelPending();
+    cancelSettle();
     session.viewPlayer(id);
     selected = null;
     notice = '';
     paint();
   }
 
-  function stepPlayer(delta) {
-    const players = game().players;
-    const index = players.findIndex((p) => p.id === viewedId());
-    goToPlayer(players[(index + delta + players.length) % players.length].id);
-  }
-
   function onCell(categoryId) {
+    // Enquanto a confirmação verde está na tela, o tabuleiro vai mudar para o próximo jogador
+    // de qualquer jeito; tocar nas categorias aqui seria um toque "perdido".
+    if (busy || settle) return;
     const g = game();
     const pid = viewedId();
+    cancelPending();
     notice = '';
     if (selected?.categoryId === categoryId) {
       selected = null;
@@ -60,6 +96,8 @@ export function renderGame({ session, navigate, dialogs }) {
     }
     paint();
   }
+
+  // ---------- encerramento ----------
 
   async function finishNow() {
     await guarded(async () => {
@@ -78,7 +116,60 @@ export function renderGame({ session, navigate, dialogs }) {
     if (ok) await finishNow();
   }
 
+  // ---------- pontuação nova: prévia + contagem ----------
+
+  function startPending(value) {
+    cancelPending();
+    pending = { categoryId: selected.categoryId, value, timerId: null };
+    pending.timerId = scheduler.setTimeout(confirmPending, CONFIRM_MS);
+    paint();
+  }
+
+  async function confirmPending() {
+    if (!pending || busy) return;
+    const { categoryId, value } = pending;
+    cancelPending();
+    busy = true;
+    const player = playerOf(viewedId());
+    const category = getCategory(categoryId);
+    try {
+      await guarded(async () => {
+        const result = await session.register(categoryId, value);
+        selected = null;
+        notice = '';
+        if (result.finished) {
+          navigate(`#/resultado/${result.game.id}`);
+          return;
+        }
+        settle = {
+          message: `✓ ${player.name} marcou ${value} de ${category.label}`,
+          offerFinish: result.canFinish,
+          timerId: scheduler.setTimeout(afterSettle, SETTLE_MS),
+        };
+        paint();
+      });
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function afterSettle() {
+    if (!settle) return;
+    const { offerFinish: offer } = settle;
+    settle = null;
+    if (offer) {
+      paint();
+      await offerFinish();
+      return;
+    }
+    session.followTurn();
+    paint();
+  }
+
+  // ---------- escolha de valor ----------
+
   async function onPickValue(value) {
+    if (busy) return;
     const { categoryId, mode } = selected;
     const pid = viewedId();
     const player = playerOf(pid);
@@ -108,9 +199,11 @@ export function renderGame({ session, navigate, dialogs }) {
         confirmLabel: 'Alterar',
       });
       if (!ok) return;
+    } else {
+      startPending(value); // pontuação comum: prévia + contagem
+      return;
     }
 
-    let offer = false;
     await guarded(async () => {
       const result = mode === 'new' ? await session.register(categoryId, value) : await session.edit(pid, categoryId, value);
       selected = null;
@@ -119,10 +212,8 @@ export function renderGame({ session, navigate, dialogs }) {
         navigate(`#/resultado/${result.game.id}`);
         return;
       }
-      offer = mode === 'new' && result.canFinish;
       paint();
     });
-    if (offer) await offerFinish();
   }
 
   async function onRemove() {
@@ -169,21 +260,19 @@ export function renderGame({ session, navigate, dialogs }) {
   }
 
   function board() {
-    const players = game().players;
-    const index = players.findIndex((p) => p.id === viewedId());
-    const neighbor = (delta) => players[(index + delta + players.length) % players.length];
     return boardEl({
       valueOf: (categoryId) => getScore(game(), viewedId(), categoryId),
       selectedId: selected?.categoryId ?? null,
+      preview: pending ? { categoryId: pending.categoryId, value: pending.value } : null,
       onCell,
-      prev: { name: neighbor(-1).name, onClick: () => stepPlayer(-1) },
-      next: { name: neighbor(+1).name, onClick: () => stepPlayer(+1) },
     });
   }
 
+  // Valores em UMA linha (o zero por último).
   function valueButtons(categoryId, currentValue) {
-    return h('div', { class: 'values' },
-      getCategory(categoryId).values.map((v) =>
+    const values = orderedValues(getCategory(categoryId).values);
+    return h('div', { class: 'values', style: `--cols:${values.length}` },
+      values.map((v) =>
         h('button', {
           type: 'button',
           class: `btn btn-value${v === currentValue ? ' is-current' : ''}`,
@@ -191,10 +280,24 @@ export function renderGame({ session, navigate, dialogs }) {
         }, String(v))));
   }
 
+  function pendingPanel() {
+    const category = getCategory(pending.categoryId);
+    return h('div', { class: 'panel pending' },
+      h('h2', { class: 'panel-title' }, `Marcar ${pending.value} de ${category.label}`),
+      h('span', { class: 'countdown-track' },
+        h('span', { class: 'countdown-bar', style: `--duration:${CONFIRM_MS}ms` })),
+      h('p', { class: 'hint' }, 'Toque em uma categoria para cancelar.'));
+  }
+
   function panel() {
     const g = game();
     const pid = viewedId();
     const player = playerOf(pid);
+
+    if (settle) {
+      return h('div', { class: 'panel' }, h('p', { class: 'confirmation', role: 'status' }, settle.message));
+    }
+    if (pending) return pendingPanel();
 
     if (selected) {
       const category = getCategory(selected.categoryId);

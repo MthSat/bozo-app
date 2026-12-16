@@ -12,8 +12,8 @@ export function buildRoutes({ session, dialogs, services }) {
   const ctxFor = ({ navigate, params }) => ({ session, dialogs, services, navigate, params });
 
   return {
-    // Com partida em andamento, o Início abre a partida (spec 3).
-    '/inicio': async (ctx) => (hasGame() ? renderGame(ctxFor(ctx)) : renderHome(ctxFor(ctx))),
+    // Início: botão Nova partida, ou o cartão "Partida em andamento" (Continuar / Abandonar).
+    '/inicio': async (ctx) => renderHome(ctxFor(ctx)),
 
     // "Jogar": partida ativa ou fluxo de nova partida (spec 2.3).
     '/jogar': async (ctx) => (hasGame() ? renderGame(ctxFor(ctx)) : { redirect: '#/jogar/nova' }),
@@ -34,6 +34,11 @@ export function buildRoutes({ session, dialogs, services }) {
 
     '/config': async () => renderConfig(),
   };
+}
+
+/** Tela ao abrir o app sem endereço: direto no tabuleiro se houver partida em andamento. */
+export function initialHash(session) {
+  return session.state.game ? '#/jogar' : '#/inicio';
 }
 
 /** Item do menu que fica destacado em cada rota. */

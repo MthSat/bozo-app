@@ -1,6 +1,6 @@
 # Bozó — Especificação consolidada (V1)
 
-**Data:** 12/12/2026 · **Última atualização:** 15/12/2026
+**Data:** 12/12/2026 · **Última atualização:** 16/12/2026 (ajustes 7a, revisão após testes no celular)
 **Status:** regras de negócio, UX e decisões técnicas aprovadas. Etapas 1 a 5 implementadas e validadas; etapa 6 (offline) adiada para depois do MVP; etapa 7 (acabamento) após a publicação
 **Substitui:** `BOZO_REGRAS_E_DEFINICOES.md` e `INTERFACE_E_UX.md` (mescla os dois, sem contradições)
 **Referência:** o projeto antigo (GitHub) serve apenas como referência visual e funcional. A V1 é implementada do zero, sem reutilizar código.
@@ -65,6 +65,7 @@ Valores confirmados. A pontuação é escolhida por botões; não há digitaçã
 - Editar ou remover **não consome turno** e não conta como nova posição preenchida.
 - Remover deixa a categoria vazia.
 - **Regra simples da V1:** se um lançamento for removido e o jogador não o refizer em outra categoria, a categoria fica sem pontuar (vale 0 no total). Não há mecanismo para devolver turnos nem para pular jogadores. Quem joga corretamente não é afetado.
+- **Backlog:** a possibilidade de refazer em outra categoria depois de remover foi mapeada e adiada (`docs/BACKLOG.md`, item 1). A regra acima permanece em vigor.
 
 ### 2.5 Encerramento
 - A partida **não pode ser encerrada antecipadamente** (exceto pelo General de boca).
@@ -108,10 +109,10 @@ Valores confirmados. A pontuação é escolhida por botões; não há digitaçã
 - Aplicativo web responsivo, uma tela principal com menu.
 - **Desktop:** menu horizontal no topo. **Mobile:** barra fixa na parte inferior (o conteúdo reserva espaço para ela).
 - Opções: **Início · Jogar · Histórico · Configurações**.
-- **Jogar** leva à partida ativa, se houver; senão, ao fluxo de nova partida.
+- **Jogar** leva ao tabuleiro da partida ativa, se houver; senão, ao fluxo de nova partida.
 
 ### 4.1 Tela inicial
-- Com partida em andamento: abre a partida direto no tabuleiro do jogador da vez.
+- Com partida em andamento: o **Início** mostra o cartão **Partida em andamento**, com **Continuar partida** e **Abandonar partida** (com confirmação; a abandonada não entra no histórico). É o único caminho direto para abandonar. Ao **abrir o app sem endereço** (por exemplo, pelo ícone da tela inicial), ele vai direto ao tabuleiro da partida; tocar em Início mostra o cartão.
 - Sem partida ativa: um botão grande e centralizado **Nova partida**, sem painel de recentes nem informações extras.
 - **Nova partida** leva direto à seleção de jogadores (sem tela de regras).
 
@@ -142,19 +143,23 @@ Acima do tabuleiro, uma faixa com todos os participantes, cada um na sua cor. O 
 A navegação entre tabuleiros é livre, mas só o jogador da vez registra pontuação nova.
 
 ### 6.2 Tabuleiro
-Layout inspirado no controle de papel e caneta:
+Layout inspirado no controle de papel e caneta. A navegação entre os tabuleiros dos jogadores é feita **tocando no nome do jogador** na faixa de participantes (as setas laterais foram removidas em 16/12/2026, pois quase não eram usadas):
 
 | Linha | Coluna 1 | Coluna 2 | Coluna 3 |
 |---|---|---|---|
 | 1 | Às | Full | Quadra |
 | 2 | Duque | Seguida | Quina |
 | 3 | Terno | Quadrada | Sena |
-| 4 | ◀ Jogador anterior | General | Jogador próximo ▶ |
+| 4 | | General | |
 
 - Categoria preenchida: mostra só o valor, sem cor de fundo nem ícone.
 - Categoria vazia: continua disponível conforme as regras de turno.
 - Tocar em categoria preenchida: opções **editar** e **remover** (com confirmação).
-- Tocar em categoria vazia (jogador da vez): os valores permitidos aparecem **abaixo do tabuleiro**; o usuário toca no valor. O registro segue as regras de turno e avança automaticamente.
+- Tocar em categoria vazia (jogador da vez): os valores permitidos aparecem **abaixo do tabuleiro**, em **uma única linha**, com o **zero sempre por último**.
+- **Confirmação ao pontuar:** ao tocar no valor, ele aparece como **prévia** na célula (texto vermelho) e o painel mostra **"Marcar X de Y"** com uma barra de contagem de **2 segundos**. **Não há botões**: ao fim da contagem o valor é registrado; tocar na **mesma categoria**, em **outra categoria** ou no **nome de outro jogador** cancela e nada é salvo.
+- **Confirmação visível:** depois de registrar, aparece em verde **"✓ <jogador> marcou X de Y"** por cerca de **1,8 s** e então o tabuleiro **sempre** passa ao próximo jogador. Durante essa confirmação, toques nas categorias são ignorados (não cancelam nem adiam a troca). Tocar no nome de outro jogador navega para ele por escolha explícita.
+- **General de boca (45)** e **edições** não usam a contagem: pedem confirmação explícita.
+- Jogador da vez na faixa: seta ▼, cor cheia e o texto "Sua vez"; os demais ficam levemente apagados. Nomes longos (duplas) quebram em até duas linhas.
 
 ---
 
@@ -163,7 +168,7 @@ Layout inspirado no controle de papel e caneta:
 - Cartões, do **mais recente para o mais antigo** (por data/hora de conclusão), sem filtros.
 - Cada cartão mostra: data e hora, participantes com cores, vencedor ou empate, resultado em destaque.
 - Ao abrir um cartão: primeiro o **resumo do resultado**, com a ação **Ver tabuleiro completo**.
-- O tabuleiro histórico usa a mesma faixa e as mesmas setas, mas é **somente leitura**.
+- O tabuleiro histórico usa a mesma faixa de participantes (sem setas), mas é **somente leitura**.
 - **Não há exclusão** individual nem limpeza do histórico.
 - Partidas **abandonadas não entram** no histórico.
 
@@ -252,7 +257,8 @@ Enxuta: apenas **informações sobre o Bozó** e **versão do aplicativo**. Sem 
 | 4 | Fim de partida: resultados, histórico, tabuleiro somente leitura, jogar novamente | ✅ Concluída |
 | 5 | Compartilhamento em texto e em imagem (cartão 4:5) | ✅ Concluída; falta validar no celular |
 | — | Publicação no GitHub Pages | ⏳ Próximo passo |
-| 7 | Acabamento: identidade visual definitiva, animações, sons, acessibilidade e revisão no celular | ⏳ Após a publicação |
+| 7a | Ajustes funcionais após testes no celular (valores em uma linha, confirmação ao pontuar, Início com partida em andamento, nomes de duplas) | ✅ Concluída; falta validar no celular |
+| 7b | Acabamento: sons, animações, confete, ícone da tela inicial, acessibilidade | ⏳ Próxima |
 | 6 | Funcionamento offline (Service Worker) | ⏸️ Adiada para depois do MVP |
 
 A programação de cada etapa só avança com a validação da anterior.
@@ -283,7 +289,7 @@ Itens que não estavam nos documentos originais e foram definidos (ou assumidos 
 |---|---|---|
 | Condição de encerramento | Encerra quando todos completaram os 10 turnos; categoria removida e não refeita vale 0 | Aprovada |
 | Partidas abandonadas | São descartadas, não entram no histórico; o grupo delas continua como sugestão | Aprovada |
-| Nome do jogador | Obrigatório, até 20 letras, sem repetir (ignora maiúsculas) | **Provisória** |
+| Nome do jogador | Obrigatório, **até 30 letras** (cabe nomes de duplas), sem repetir (ignora maiúsculas) | **Provisória** |
 | Cor do jogador | Uma de 20 cores, sem repetir entre os jogadores da partida | **Provisória** |
 | Endereços das telas | `#/inicio`, `#/jogar`, `#/jogar/nova`, `#/resultado/:id`, `#/historico`, `#/historico/:id` (e `/tabuleiro`), `#/config` | Implementada |
 | Texto compartilhado | Remove `* _ ~` e crase dos nomes para não quebrar a formatação do WhatsApp | Implementada |
@@ -294,6 +300,7 @@ Itens que não estavam nos documentos originais e foram definidos (ou assumidos 
 ## 16. Pendências
 
 - Publicar no GitHub Pages e validar no celular: compartilhamento de imagem, toques e faixa com muitos jogadores.
-- Etapa 7: confirmar paleta, tipografia, estilo dos sons e confete no vencedor.
+- Etapa 7b decidida: mesma identidade visual e logotipo, fonte do sistema, som "dado e madeira", confete para o vencedor e animações em nível intermediário.
+- Backlog (itens adiados, com contexto para retomar): `docs/BACKLOG.md`.
 - Confirmar as regras reais de nome e cor (ou manter as provisórias).
 - Etapa 6 (offline): retomar após o MVP.

@@ -10,38 +10,52 @@ export const BOARD_LAYOUT = Object.freeze([
   ['terno', 'quadrada', 'sena'],
 ]);
 
-/** Faixa com todos os participantes. currentId (opcional) marca "Sua vez". */
+/** Valores na ordem de exibição: o zero vai por último (como "riscar" a categoria). */
+export function orderedValues(values) {
+  return [...values.filter((v) => v !== 0), ...values.filter((v) => v === 0)];
+}
+
+/**
+ * Faixa com todos os participantes. currentId (opcional) marca o jogador da vez:
+ * seta ▼, cor cheia e "Sua vez"; os demais ficam levemente apagados.
+ */
 export function stripEl({ players, currentId = null, viewedId, onSelect }) {
   return h('div', { class: 'strip', role: 'group', 'aria-label': 'Participantes' },
     players.map((p) => {
       const isCurrent = p.id === currentId;
       const isViewed = p.id === viewedId;
+      const isDim = currentId !== null && !isCurrent;
       return h('button', {
         type: 'button',
-        class: `chip${isCurrent ? ' is-current' : ''}${isViewed ? ' is-viewed' : ''}`,
+        class: `chip${isCurrent ? ' is-current' : ''}${isViewed ? ' is-viewed' : ''}${isDim ? ' is-dim' : ''}`,
         style: `--chip:${p.color};--chip-ink:${readableOn(p.color)}`,
+        title: p.name,
         'aria-current': isViewed ? 'true' : null,
         onclick: () => onSelect(p.id),
       },
+      isCurrent ? h('span', { class: 'chip-pointer', 'aria-hidden': 'true' }, '▼') : null,
       h('span', { class: 'chip-name' }, p.name),
       isCurrent ? h('span', { class: 'chip-turn' }, 'Sua vez') : null);
     }));
 }
 
 /**
- * Tabuleiro: 3 colunas × 3 linhas + linha final com ◀ General ▶.
- * valueOf(categoryId) → número ou null. prev/next: { name, onClick }.
+ * Tabuleiro: 3 colunas × 3 linhas + General centralizado na última linha.
+ * valueOf(categoryId) → número ou null.
+ * preview: { categoryId, value } mostra um valor ainda não registrado.
  * interactive=false deixa as categorias inertes (consulta).
+ * A navegação entre jogadores é feita pela faixa de participantes.
  */
-export function boardEl({ valueOf, selectedId = null, onCell, prev, next, interactive = true }) {
+export function boardEl({ valueOf, selectedId = null, preview = null, onCell, interactive = true }) {
   const cell = (categoryId) => {
     const category = getCategory(categoryId);
-    const value = valueOf(categoryId);
+    const isPreview = preview?.categoryId === categoryId; // valor escolhido, ainda não confirmado
+    const value = isPreview ? preview.value : valueOf(categoryId);
     const isSelected = selectedId === categoryId;
     return h('button', {
       type: 'button',
-      class: `cell cell-${categoryId}${value !== null ? ' is-filled' : ''}${isSelected ? ' is-selected' : ''}`,
-      'aria-label': `${category.label}, ${value === null ? 'vazio' : value}`,
+      class: `cell cell-${categoryId}${value !== null ? ' is-filled' : ''}${isSelected ? ' is-selected' : ''}${isPreview ? ' is-preview' : ''}`,
+      'aria-label': `${category.label}, ${value === null ? 'vazio' : value}${isPreview ? ' (prévia)' : ''}`,
       'aria-pressed': interactive ? (isSelected ? 'true' : 'false') : null,
       disabled: !interactive,
       onclick: interactive ? () => onCell(categoryId) : null,
@@ -50,18 +64,5 @@ export function boardEl({ valueOf, selectedId = null, onCell, prev, next, intera
     h('span', { class: 'cell-value' }, value === null ? '' : String(value)));
   };
 
-  const arrow = (side, target) => h('button', {
-    type: 'button',
-    class: `cell arrow arrow-${side}`,
-    'aria-label': `${side === 'prev' ? 'Jogador anterior' : 'Próximo jogador'}: ${target.name}`,
-    onclick: target.onClick,
-  },
-  h('span', { class: 'arrow-icon', 'aria-hidden': 'true' }, side === 'prev' ? '◀' : '▶'),
-  h('span', { class: 'arrow-name' }, target.name));
-
-  return h('div', { class: 'board' },
-    BOARD_LAYOUT.flat().map(cell),
-    arrow('prev', prev),
-    cell(GENERAL_ID),
-    arrow('next', next));
+  return h('div', { class: 'board' }, BOARD_LAYOUT.flat().map(cell), cell(GENERAL_ID));
 }

@@ -198,7 +198,7 @@ test('histórico: tocar no cartão abre o resumo do resultado', async () => {
 });
 
 // ---------- tabuleiro completo (somente consulta) ----------
-test('tabuleiro completo: mostra as pontuações de cada jogador, navega por faixa e setas', async () => {
+test('tabuleiro completo: mostra as pontuações de cada jogador e navega pela faixa (sem setas)', async () => {
   const e = env();
   await seedFinished(e.repo, { id: 'g1', names: ['Ana', 'Bruno'], finishedAt: 5000,
     pick: (c, i) => (c === 'quadra' ? [16, 4][i] : 0) });
@@ -208,10 +208,10 @@ test('tabuleiro completo: mostra as pontuações de cada jogador, navega por fai
   assert.match(text(byClass(root, 'status')[0]), /Tabuleiro de Ana/);
   await tap(byClass(root, 'chip')[1]);
   assert.equal(quadra(), '4');
-  await tap(byClass(root, 'arrow-next')[0]); // volta em círculo para a Ana
+  assert.match(text(byClass(root, 'status')[0]), /Tabuleiro de Bruno/);
+  await tap(byClass(root, 'chip')[0]);
   assert.equal(quadra(), '16');
-  await tap(byClass(root, 'arrow-prev')[0]);
-  assert.equal(quadra(), '4');
+  assert.equal(byClass(root, 'arrow').length, 0, 'a consulta também não tem setas');
   assert.equal(byClass(root, 'chip-turn').length, 0, 'sem "Sua vez" em partida encerrada');
 });
 
@@ -219,7 +219,7 @@ test('tabuleiro completo: categorias inertes, sem painel de edição ou remoçã
   const e = env();
   await winGame(e.repo, 'g1', 5000);
   const root = await renderFinishedBoard({ ...e, params: { id: 'g1' }, mode: 'history' });
-  const cells = byClass(root, 'cell').filter((c) => !hasClass(c, 'arrow'));
+  const cells = byClass(root, 'cell');
   assert.equal(cells.length, 10);
   assert.ok(cells.every((c) => c.hasAttribute('disabled')));
   for (const c of cells) await tap(c);

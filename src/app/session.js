@@ -18,11 +18,10 @@ export function createSession({ repo, newId = defaultNewId, now = () => Date.now
     viewedPlayerId: null,  // tabuleiro que está na tela
   };
 
-  async function commit(next, { followTurn = false } = {}) {
+  async function commit(next) {
     await repo.saveGame(next);
     if (next.status === 'active') {
       state.game = next;
-      if (followTurn) state.viewedPlayerId = currentPlayerId(next) ?? state.viewedPlayerId;
     } else {
       state.game = null;
       state.viewedPlayerId = null;
@@ -59,12 +58,17 @@ export function createSession({ repo, newId = defaultNewId, now = () => Date.now
       if (state.game?.scores[playerId]) state.viewedPlayerId = playerId;
     },
 
-    /** Pontua para o jogador da vez e passa a exibir o próximo. */
+    /** Pontua para o jogador da vez. O tabuleiro exibido só muda quando a tela chamar followTurn(). */
     async register(categoryId, value) {
       const game = state.game;
       const next = registerScore(game, currentPlayerId(game), categoryId, value, { now: now() });
-      await commit(next, { followTurn: true });
+      await commit(next);
       return { game: next, finished: next.status === 'finished', canFinish: canFinish(next) };
+    },
+
+    /** Passa a exibir o tabuleiro do jogador da vez. */
+    followTurn() {
+      if (state.game) state.viewedPlayerId = currentPlayerId(state.game) ?? state.viewedPlayerId;
     },
 
     async edit(playerId, categoryId, value) {

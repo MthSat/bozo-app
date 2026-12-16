@@ -1,11 +1,12 @@
 import { openRepository, createRepository, createMemoryAdapter, requestPersistentStorage } from './storage/index.js';
 import { createSession } from './app/session.js';
 import { createRouter } from './app/router.js';
-import { buildRoutes, menuKeyFor } from './app/routes.js';
+import { buildRoutes, menuKeyFor, initialHash } from './app/routes.js';
 import { dialogs, setDialogRoot } from './ui/dialogs.js';
 import { createToast } from './ui/toast.js';
 import { createSharing } from './share/sharing.js';
 import { renderCardBlob } from './share/card.js';
+import { realScheduler } from './ui/scheduler.js';
 
 async function boot() {
   const banner = document.getElementById('banner');
@@ -27,7 +28,11 @@ async function boot() {
     sharing: createSharing(),
     renderCard: renderCardBlob,
     notify: createToast(document.getElementById('toast')),
+    scheduler: realScheduler,
   };
+
+  // Abrir o app (ex.: pelo ícone da tela inicial) leva direto à partida em andamento.
+  if (!window.location.hash) window.location.hash = initialHash(session);
 
   const router = createRouter({
     win: window,

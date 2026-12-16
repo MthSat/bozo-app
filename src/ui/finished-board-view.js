@@ -15,8 +15,6 @@ export async function renderFinishedBoard({ session, navigate, params, mode = 'p
   const root = h('section', { class: 'screen finished-board' });
 
   const view = (id) => { viewedId = id; paint(); };
-  const indexOfViewed = () => game.players.findIndex((p) => p.id === viewedId);
-  const neighbor = (delta) => game.players[(indexOfViewed() + delta + game.players.length) % game.players.length];
 
   function paint() {
     const viewed = game.players.find((p) => p.id === viewedId);
@@ -28,8 +26,6 @@ export async function renderFinishedBoard({ session, navigate, params, mode = 'p
       boardEl({
         valueOf: (categoryId) => getScore(game, viewedId, categoryId),
         interactive: false,
-        prev: { name: neighbor(-1).name, onClick: () => view(neighbor(-1).id) },
-        next: { name: neighbor(+1).name, onClick: () => view(neighbor(+1).id) },
       }),
       h('button', { type: 'button', class: 'btn btn-secondary', onclick: () => navigate(backHash) }, 'Voltar ao resultado'));
   }

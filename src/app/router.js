@@ -24,6 +24,7 @@ export function matchRoute(routes, path) {
 
 export function createRouter({ win, target, routes, onRoute, defaultPath = '/inicio' }) {
   let token = 0;
+  let currentView = null;
 
   const currentPath = () => win.location.hash.replace(/^#/, '') || defaultPath;
 
@@ -49,11 +50,16 @@ export function createRouter({ win, target, routes, onRoute, defaultPath = '/ini
         h('h1', null, 'Algo deu errado'),
         h('p', null, error?.message ?? 'Erro inesperado.'));
     }
-    if (mine !== token) return; // outra navegação aconteceu enquanto esta carregava
+    if (mine !== token) { // outra navegação aconteceu enquanto esta carregava
+      result?.dispose?.();
+      return;
+    }
     if (result && result.redirect) {
       navigate(result.redirect);
       return;
     }
+    currentView?.dispose?.(); // a tela anterior cancela temporizadores pendentes
+    currentView = result;
     target.replaceChildren(result);
     win.scrollTo?.(0, 0);
     onRoute?.(path);
