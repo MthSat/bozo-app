@@ -135,11 +135,23 @@ test('partida: layout 3x3 + General centralizado, sem setas, na ordem do documen
   const { root } = await startedGame();
   assert.deepEqual(BOARD_LAYOUT, [['as', 'full', 'quadra'], ['duque', 'seguida', 'quina'], ['terno', 'quadrada', 'sena']]);
   const board = byClass(root, 'board')[0];
-  const classes = board.children.map((c) => c.className.split(' ').find((k) => k.startsWith('cell-')));
+  const cells = board.children.filter((c) => hasClass(c, 'cell'));
+  const classes = cells.map((c) => c.className.split(' ').find((k) => k.startsWith('cell-')));
   assert.deepEqual(classes, ['cell-as', 'cell-full', 'cell-quadra', 'cell-duque', 'cell-seguida', 'cell-quina',
     'cell-terno', 'cell-quadrada', 'cell-sena', 'cell-general']);
   assert.equal(byClass(root, 'arrow').length, 0);
   assert.ok(!/[◀▶]/.test(text(root)), 'nenhuma seta de navegação no tabuleiro');
+});
+
+test('tabuleiro: as linhas do "#" e o U são uma camada decorativa, sem toque e escondida de leitores de tela', async () => {
+  const { root } = await startedGame();
+  const board = byClass(root, 'board')[0];
+  const ink = byClass(board, 'board-ink');
+  assert.equal(ink.length, 1);
+  assert.equal(ink[0].getAttribute('aria-hidden'), 'true');
+  assert.deepEqual(ink[0].children.map((c) => c.className), ['ink-h ink-h1', 'ink-h ink-h2', 'ink-u']);
+  assert.equal(findAll(ink[0], (n) => n.tagName === 'BUTTON').length, 0);
+  assert.equal(board.children.filter((c) => hasClass(c, 'cell')).length, 10, 'continuam 10 botões de categoria');
 });
 
 test('partida: faixa mostra todos; só o da vez tem "Sua vez" e seta; nenhum total é exibido', async () => {

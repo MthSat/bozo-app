@@ -201,36 +201,70 @@ ul, ol { list-style: none; }
 .status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-weight: 600; }
 .status.is-turn { font-size: 1.05rem; }
 
-/* ---------- tabuleiro (visual de papel e caneta) ---------- */
+/* ---------- tabuleiro: folha de papel (grade "#" com a coluna do meio fechada em U) ---------- */
 .board {
+  --row: 76px;     /* altura de cada linha de categorias */
+  --pad: 14px;     /* respiro entre a moldura e as linhas */
+  --lw: 5px;       /* espessura das linhas */
+  --ur: 28px;      /* curva do U */
+  --inset: 9px;    /* recuo do destaque da célula em relação às linhas */
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  align-self: center;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, var(--row)) auto;
+  padding: var(--pad);
   background: var(--card);
-  border: 3px solid var(--line);
-  border-radius: 6px;
+  border: 4px solid var(--ink);
+  border-radius: 10px;
 }
+
+/* camada decorativa: ocupa exatamente a área das 3 linhas × 3 colunas */
+.board-ink { position: absolute; top: var(--pad); left: var(--pad); right: var(--pad); height: calc(3 * var(--row)); pointer-events: none; }
+.ink-h { position: absolute; left: 0; right: 0; height: var(--lw); border-radius: var(--lw); background: var(--ink); }
+.ink-h1 { top: calc(var(--row) - var(--lw) / 2); }
+.ink-h2 { top: calc(2 * var(--row) - var(--lw) / 2); }
+.ink-u {
+  position: absolute;
+  top: 0;
+  bottom: calc(var(--lw) / -2);
+  left: calc(100% / 3 - var(--lw) / 2);
+  width: calc(100% / 3 + var(--lw));
+  border: var(--lw) solid var(--ink);
+  border-top: 0;
+  border-radius: 0 0 var(--ur) var(--ur);
+}
+/* pontas arredondadas no alto das duas linhas verticais */
+.ink-u::before, .ink-u::after { content: ''; position: absolute; top: calc(var(--lw) / -2); width: var(--lw); height: var(--lw); border-radius: 50%; background: var(--ink); }
+.ink-u::before { left: calc(var(--lw) * -1); }
+.ink-u::after { right: calc(var(--lw) * -1); }
+
+/* células: o botão cobre a célula inteira; o destaque é um quadrado recuado, para as linhas continuarem visíveis */
 .cell {
   position: relative;
-  min-height: 78px;
-  padding: 4px;
+  min-height: 0;
+  padding: var(--inset);
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
   background: transparent;
   border: 0;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
   border-radius: 0;
   cursor: pointer;
 }
-.cell-quadra, .cell-quina, .cell-sena { border-right: 0; }
-.cell-label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-soft); }
+.cell::before { content: ''; position: absolute; inset: var(--inset); border-radius: 8px; background: transparent; }
+.cell > * { position: relative; }
+.cell:not(:disabled):active::before { background: #ffe3a3; }
+.cell.is-selected::before { background: var(--accent); }
+.cell-label { font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; line-height: 1.2; color: var(--ink-soft); }
+.cell.is-selected .cell-label { color: var(--ink); }
 /* o valor ocupa o espaço abaixo do nome da categoria e fica centralizado nele */
 .cell-value { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; font-weight: 800; line-height: 1; }
-.cell.is-selected { background: var(--accent); }
-.cell.is-selected .cell-label { color: var(--ink); }
-/* General centralizado na última linha, na coluna do meio */
-.cell-general { grid-column: 2; background: #fff3d6; border-right: 1px solid var(--line); border-left: 1px solid var(--line); border-bottom: 0; }
-.cell-general.is-selected { background: var(--accent); }
 
+/* General: fora das linhas, centralizado embaixo, em uma caixa leve */
+.cell-general { grid-column: 2; grid-row: 4; margin-top: 14px; min-height: var(--row); }
+.cell-general::before { background: #fff3d6; border: 2px solid var(--ink); }
+.cell-general.is-selected::before { background: var(--accent); }
 /* ---------- painel abaixo do tabuleiro ---------- */
 .panel { display: flex; flex-direction: column; gap: 12px; min-height: 112px; }
 .panel-title { font-size: 1.05rem; }

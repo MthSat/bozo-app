@@ -152,6 +152,8 @@ Layout inspirado no controle de papel e caneta. A navegação entre os tabuleiro
 | 3 | Terno | Quadrada | Sena |
 | 4 | | General | |
 
+Visual: grade em "#" com a coluna do meio prolongada e fechada em U (como na folha de papel), dentro de uma moldura; o General fica fora das linhas, centralizado embaixo, em uma caixa leve. Selecionada, prévia e General usam um destaque recuado, para as linhas continuarem visíveis.
+
 - Categoria preenchida: mostra só o valor, sem cor de fundo nem ícone.
 - Categoria vazia: continua disponível conforme as regras de turno.
 - Tocar em categoria preenchida: opções **editar** e **remover** (com confirmação).

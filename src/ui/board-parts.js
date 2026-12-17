@@ -64,5 +64,12 @@ export function boardEl({ valueOf, selectedId = null, preview = null, onCell, in
     h('span', { class: 'cell-value' }, value === null ? '' : String(value)));
   };
 
-  return h('div', { class: 'board' }, BOARD_LAYOUT.flat().map(cell), cell(GENERAL_ID));
+    // Camada decorativa: as linhas do "#" e o U da coluna do meio.
+    // Não recebe toques e fica escondida de leitores de tela; os botões das células ficam por cima.
+  const ink = h('span', { class: 'board-ink', 'aria-hidden': 'true' },
+    h('span', { class: 'ink-h ink-h1' }),
+    h('span', { class: 'ink-h ink-h2' }),
+    h('span', { class: 'ink-u' }));
+
+  return h('div', { class: 'board' }, ink, BOARD_LAYOUT.flat().map(cell), cell(GENERAL_ID));
 }
